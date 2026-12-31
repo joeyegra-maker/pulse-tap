@@ -1,0 +1,43 @@
+name: Release APK
+
+on:
+  push:
+    branches: [ main ]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - uses: gradle/actions/setup-gradle@v3
+
+      - name: Build debug and release APKs
+        run: gradle :app:assembleDebug :app:assembleRelease
+
+      - name: Package APKs
+        run: |
+          mkdir -p dist
+          cp app/build/outputs/apk/release/app-release.apk dist/PulseTap-1.0.apk
+          cp app/build/outputs/apk/debug/app-debug.apk dist/PulseTap-1.0-debug.apk
+
+      - name: Publish release assets
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          if gh release view v1.0.0 >/dev/null 2>&1; then
+            gh release upload v1.0.0 dist/PulseTap-1.0.apk dist/PulseTap-1.0-debug.apk --clobber
+          else
+            gh release create v1.0.0 dist/PulseTap-1.0.apk dist/PulseTap-1.0-debug.apk \
+              --title "Pulse Tap 1.0" \
+              --notes "First release of Pulse Tap. One-button rhythm tap game that plays the music on your phone."
+          fi
