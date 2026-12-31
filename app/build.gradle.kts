@@ -81,8 +81,6 @@ tasks.register("fetchFonts") {
     }
 }
 
-tasks.whenTaskAdded {
-    if (name == "preBuild") {
-        dependsOn("fetchFonts")
-    }
+afterEvaluate {
+    tasks.findByName("preBuild")?.dependsOn("fetchFonts")
 }
